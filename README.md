@@ -1,0 +1,38 @@
+# GnomeQuest — Gno.land Escrowed Tavern Bounties & Reputation Guild
+
+Built for **DoraHacks — Gnome Tavern Hackathon | Gno.land** (`40,000 GNOT` prize pool, closes Dec 18, 2026).
+
+- **Live Companion App:** https://gnomequest-tavern.vercel.app
+- **Demo Video (66.0s):** [Watch / Download `gnomequest_emma.mp4`](https://github.com/XYZyrAI/gnomequest-tavern/releases/download/v1.0.0/gnomequest_emma.mp4)
+
+![GnomeQuest Tavern Console](./assets/gnomequest-preview.png)
+
+---
+
+## Architecture
+
+1. **Gno.land Realm (`realms/tavern/tavern.gno`, `tavern_test.gno`):**
+   - Uses current Gno packages: `chain`, `chain/banker`, `chain/runtime`, `gno.land/p/nt/avl/v0`, `gno.land/p/nt/seqid/v0`, `gno.land/p/nt/ufmt/v0`.
+   - Full escrowed `ugnot` lifecycle: `PostQuest` -> `ClaimQuest` -> `SubmitProof` -> `ApproveAndPayout` (plus `CancelExpiredQuest` refund protection).
+   - Guild XP & leaderboard stored in persistent AVL trees and rendered via GnoWeb `Render(path string)` (`/`, `/quest/<id>`, `/guild/<addr>`, `/leaderboard`).
+2. **Tendermint / Gno-RPC Web & Adena Companion (`src/`):**
+   - `src/gno/rpcClient.js`: ABCI JSON-RPC 2.0 `abci_query` (`vm/qrender`, `vm/qeval`) and `status` client with Bech32 `g1...` validation.
+   - `src/gno/txBuilder.js`: Adena Wallet `DoContract` (`MsgCall`) payload and `gnokey maketx call` generator.
+   - `src/simulator/tavernSim.js`: Faithful pure-JS state simulator mirroring `tavern.gno` escrow & rendering invariants for offline verification.
+   - `src/web/tavernUi.js` & `src/server/app.js`: Interactive web console with Adena wallet connect (`GET /`) and `/api/gno/*` endpoints.
+
+---
+
+## Quick Start & Tests
+
+```bash
+# Run offline Node.js unit & integration tests (zero external deps)
+node --test tests/unit/*.test.js tests/integration/*.test.js
+
+# Run Gno unit tests (on a machine with gno CLI installed)
+gno test -v ./realms/tavern
+
+# Start Web Companion locally
+cp .env.example .env
+node src/index.js
+```
