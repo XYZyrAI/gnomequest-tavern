@@ -3,7 +3,11 @@
 Built for **DoraHacks — Gnome Tavern Hackathon | Gno.land** (`40,000 GNOT` prize pool, closes Dec 18, 2026).
 
 - **Live Companion App:** https://gnomequest-tavern.vercel.app
+- **Canonical Gno Realm Path:** `gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern`
+- **Onyx Testnet (`onyx-1`) GnoWeb:** https://onyx.testnets.gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern
+- **Mainnet (`gnoland-1`) GnoWeb:** https://gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern
 - **Demo Video (66.0s):** [Watch / Download `gnomequest_emma.mp4`](https://github.com/XYZyrAI/gnomequest-tavern/releases/download/v1.0.0/gnomequest_emma.mp4)
+- **Verification:** `3/3` `gno test -v .` & `gno lint -v .` (`v1.9.0`, `gno = "0.9"`) + `7/7` `node --test` suites pass.
 
 ![GnomeQuest Tavern Console](./assets/gnomequest-preview.png)
 

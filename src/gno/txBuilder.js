@@ -2,11 +2,11 @@ import { isValidGnoAddress } from './rpcClient.js'
 
 /**
  * Builds an Adena Wallet `DoContract` payload and `gnokey maketx call` CLI snippet
- * for invoking `gno.land/r/gnome/tavern` entrypoints.
+ * for invoking `gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern` entrypoints.
  */
 export function buildTavernContractCall ({
   callerAddress,
-  realmPath = 'gno.land/r/gnome/tavern',
+  realmPath = 'gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern',
   chainId = 'gnoland-1',
   remote = 'https://rpc.gno.land:443',
   func,

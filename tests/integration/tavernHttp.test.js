@@ -50,7 +50,7 @@ describe('GnomeQuest Companion HTTP + Simulated Gno-RPC Integration', () => {
 
   const gnoRpcClient = new GnoRpcClient({
     rpcUrl: 'https://rpc.gno.land',
-    realmPath: 'gno.land/r/gnome/tavern',
+    realmPath: 'gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern',
     fetchImpl: async (_url, init) => {
       const rpc = JSON.parse(init.body)
       if (rpc.method === 'status') {
@@ -75,7 +75,7 @@ describe('GnomeQuest Companion HTTP + Simulated Gno-RPC Integration', () => {
   })
 
   const server = createTavernServer({
-    config: { chainId: 'gnoland-1', realmPath: 'gno.land/r/gnome/tavern', rpcUrl: 'https://rpc.gno.land' },
+    config: { chainId: 'gnoland-1', realmPath: 'gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern', rpcUrl: 'https://rpc.gno.land' },
     gnoRpcClient
   })
 

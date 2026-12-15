@@ -1,11 +1,12 @@
 // Package tavern implements GnomeQuest, an escrowed micro-bounty and
-// guild reputation realm on Gno.land (gnoland-1) with GnoWeb Markdown rendering.
+// guild reputation realm on Gno.land (gnoland-1 / onyx-1) with GnoWeb Markdown rendering.
 package tavern
 
 import (
 	"chain"
 	"chain/banker"
 	"chain/runtime"
+	"chain/runtime/unsafe"
 	"strconv"
 	"strings"
 
@@ -46,23 +47,33 @@ type GuildProfile struct {
 }
 
 var (
-	questSeq seqid.ID
-	quests   *avl.Tree // seqid string -> *Quest
-	profiles *avl.Tree // address string -> *GuildProfile
+	questSeq           seqid.ID
+	quests             *avl.Tree // seqid string -> *Quest
+	profiles           *avl.Tree // address string -> *GuildProfile
+	totalEscrowedUgnot int64
+	realmWebPrefix     string
 )
 
-func init() {
+func init(cur realm) {
 	quests = avl.NewTree()
 	profiles = avl.NewTree()
+	realmWebPrefix = "/" + strings.TrimPrefix(cur.PkgPath(), "gno.land/")
 }
 
 // PostQuest creates a new escrowed ugnot bounty quest and locks OriginSend ugnot inside the realm.
 func PostQuest(cur realm, title, description, tags string, deadlineHeight int64) uint64 {
-	caller := runtime.OriginCaller()
-	sent := banker.OriginSend()
+	if !cur.Previous().IsUserCall() {
+		panic("only direct user calls accepted")
+	}
+	caller := cur.Previous().Address()
+	sent := unsafe.OriginSend()
 	ugnot := sent.AmountOf("ugnot")
 	if ugnot <= 0 {
 		panic("must attach positive ugnot reward")
+	}
+	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	if b.GetCoin(cur.Address(), "ugnot") < totalEscrowedUgnot+ugnot {
+		panic("realm escrow balance mismatch")
 	}
 	if strings.TrimSpace(title) == "" {
 		panic("quest title is required")
@@ -72,6 +83,7 @@ func PostQuest(cur realm, title, description, tags string, deadlineHeight int64)
 		panic("deadlineHeight must be in the future")
 	}
 
+	totalEscrowedUgnot += ugnot
 	id := uint64(questSeq.Next())
 	q := &Quest{
 		ID:             id,
@@ -97,7 +109,7 @@ func ClaimQuest(cur realm, questID uint64, pitch string) {
 	if runtime.ChainHeight() > q.DeadlineHeight {
 		panic("quest deadline has passed")
 	}
-	caller := runtime.OriginCaller()
+	caller := cur.Previous().Address()
 	if caller == q.Patron {
 		panic("patron cannot claim own quest")
 	}
@@ -112,7 +124,7 @@ func SubmitProof(cur realm, questID uint64, repoURL, commitHash string) {
 	if q.Status != StatusClaimed {
 		panic("quest must be in CLAIMED state")
 	}
-	caller := runtime.OriginCaller()
+	caller := cur.Previous().Address()
 	if caller != q.Builder {
 		panic("only assigned builder can submit proof")
 	}
@@ -130,23 +142,23 @@ func ApproveAndPayout(cur realm, questID uint64) {
 	if q.Status != StatusSubmitted {
 		panic("quest proof has not been submitted")
 	}
-	caller := runtime.OriginCaller()
+	caller := cur.Previous().Address()
 	if caller != q.Patron {
 		panic("only quest patron can approve payout")
 	}
 
-	realmAddr := runtime.CurrentRealm().Address()
-	b := banker.NewBanker(banker.BankerTypeRealmSend)
-	b.SendCoins(realmAddr, q.Builder, chain.Coins{chain.NewCoin("ugnot", q.RewardUgnot)})
-
+	realmAddr := cur.Address()
+	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	totalEscrowedUgnot -= q.RewardUgnot
 	q.Status = StatusPaid
 	awardGuildXP(q.Builder, q.RewardUgnot)
+	b.SendCoins(realmAddr, q.Builder, chain.Coins{chain.NewCoin("ugnot", q.RewardUgnot)})
 }
 
 // CancelExpiredQuest refunds escrowed ugnot to the patron when OPEN, or when CLAIMED past deadline.
 func CancelExpiredQuest(cur realm, questID uint64) {
 	q := mustGetQuest(questID)
-	caller := runtime.OriginCaller()
+	caller := cur.Previous().Address()
 	if caller != q.Patron {
 		panic("only quest patron can cancel")
 	}
@@ -157,11 +169,11 @@ func CancelExpiredQuest(cur realm, questID uint64) {
 		panic("quest cannot be cancelled in current status")
 	}
 
-	realmAddr := runtime.CurrentRealm().Address()
-	b := banker.NewBanker(banker.BankerTypeRealmSend)
-	b.SendCoins(realmAddr, q.Patron, chain.Coins{chain.NewCoin("ugnot", q.RewardUgnot)})
-
+	realmAddr := cur.Address()
+	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	totalEscrowedUgnot -= q.RewardUgnot
 	q.Status = StatusCancelled
+	b.SendCoins(realmAddr, q.Patron, chain.Coins{chain.NewCoin("ugnot", q.RewardUgnot)})
 }
 
 // GetQuestSummary returns a pipe-delimited summary for vm/qeval inspection.
@@ -173,8 +185,8 @@ func GetQuestSummary(questID uint64) string {
 
 // GetReputation returns a pipe-delimited guild profile summary for vm/qeval inspection.
 func GetReputation(addrStr string) string {
-	raw, exists := profiles.Get(addrStr)
-	if !exists {
+	raw := profiles.Get(addrStr)
+	if raw == nil {
 		return ufmt.Sprintf("address=%s|completed=0|earned=0|xp=0", addrStr)
 	}
 	p := raw.(*GuildProfile)
@@ -210,26 +222,30 @@ func renderHome() string {
 	var sb strings.Builder
 	sb.WriteString("# GnomeQuest — Gno.land Tavern Bounties\n\n")
 	sb.WriteString("Escrowed `ugnot` micro-bounties with on-chain proof submission & guild XP.\n\n")
-	sb.WriteString("[View Guild Leaderboard](/r/gnome/tavern:leaderboard)\n\n")
+	sb.WriteString(ufmt.Sprintf("[View Guild Leaderboard](%s:leaderboard)\n\n", realmWebPrefix))
 	sb.WriteString("| ID | Title | Reward (ugnot) | Status | Patron |\n")
 	sb.WriteString("| --- | --- | --- | --- | --- |\n")
 	quests.ReverseIterate("", "", func(key string, val any) bool {
 		q := val.(*Quest)
-		sb.WriteString(ufmt.Sprintf("| [#%d](/r/gnome/tavern:quest/%d) | %s | %d | %s | `%s` |\n",
-			q.ID, q.ID, q.Title, q.RewardUgnot, q.Status, q.Patron.String()))
+		sb.WriteString(ufmt.Sprintf("| [#%d](%s:quest/%d) | %s | %d | %s | `%s` |\n",
+			q.ID, realmWebPrefix, q.ID, q.Title, q.RewardUgnot, q.Status, q.Patron.String()))
 		return false
 	})
 	return sb.String()
 }
 
 func renderQuestDetail(id uint64) string {
-	raw, exists := quests.Get(seqid.ID(id).String())
-	if !exists {
+	raw := quests.Get(seqid.ID(id).String())
+	if raw == nil {
 		return ufmt.Sprintf("# Quest #%d Not Found\n", id)
 	}
 	q := raw.(*Quest)
-	return ufmt.Sprintf("# Quest #%d: %s\n\n- **Status:** %s\n- **Reward:** %d ugnot\n- **Patron:** `%s`\n- **Builder:** `%s`\n- **Tags:** %s\n- **Deadline Height:** %d\n\n%s\n",
-		q.ID, q.Title, q.Status, q.RewardUgnot, q.Patron.String(), q.Builder.String(), q.Tags, q.DeadlineHeight, q.Description)
+	proofLine := ""
+	if q.RepoURL != "" {
+		proofLine = ufmt.Sprintf("- **Proof:** %s (`%s`)\n", q.RepoURL, q.CommitHash)
+	}
+	return ufmt.Sprintf("# Quest #%d: %s\n\n- **Status:** %s\n- **Reward:** %d ugnot\n- **Patron:** `%s`\n- **Builder:** `%s`\n- **Tags:** %s\n- **Deadline Height:** %d\n%s\n%s\n",
+		q.ID, q.Title, q.Status, q.RewardUgnot, q.Patron.String(), q.Builder.String(), q.Tags, q.DeadlineHeight, proofLine, q.Description)
 }
 
 func renderLeaderboard() string {
@@ -247,8 +263,8 @@ func renderLeaderboard() string {
 }
 
 func mustGetQuest(questID uint64) *Quest {
-	raw, exists := quests.Get(seqid.ID(questID).String())
-	if !exists {
+	raw := quests.Get(seqid.ID(questID).String())
+	if raw == nil {
 		panic("quest not found")
 	}
 	return raw.(*Quest)
@@ -257,7 +273,7 @@ func mustGetQuest(questID uint64) *Quest {
 func awardGuildXP(builder address, rewardUgnot int64) {
 	key := builder.String()
 	var profile *GuildProfile
-	if raw, exists := profiles.Get(key); exists {
+	if raw := profiles.Get(key); raw != nil {
 		profile = raw.(*GuildProfile)
 	} else {
 		profile = &GuildProfile{Address: builder}

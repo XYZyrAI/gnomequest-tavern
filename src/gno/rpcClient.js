@@ -8,11 +8,17 @@ export function isValidGnoAddress (addr) {
 }
 
 /**
- * Parses pipe-delimited output from `tavern.GetQuestSummary` or `tavern.GetReputation`.
+ * Parses pipe-delimited output from `tavern.GetQuestSummary` or `tavern.GetReputation`,
+ * supporting both plain text and Gno TM2 `vm/qeval` tuple strings like `("id=1|..." string)`.
  */
 export function parsePipeSummary (raw) {
+  let text = String(raw || '').trim()
+  const tupleMatch = text.match(/^\("([\s\S]*)"\s+string\)$/)
+  if (tupleMatch) {
+    text = tupleMatch[1].replace(/\\"/g, '"').replace(/\\n/g, '\n')
+  }
   const out = {}
-  for (const part of String(raw || '').split('|')) {
+  for (const part of text.split('|')) {
     const idx = part.indexOf('=')
     if (idx === -1) continue
     const k = part.slice(0, idx).trim()
@@ -22,13 +28,26 @@ export function parsePipeSummary (raw) {
   return out
 }
 
+function decodeAbciResponse (result, queryPath) {
+  const resp = result?.response
+  const base = resp?.ResponseBase
+  if (base?.Error) {
+    throw new Error(`Gno ${queryPath} error: ${base.Log || base.Info || JSON.stringify(base.Error)}`)
+  }
+  if (resp?.code && resp.code !== 0) {
+    throw new Error(`Gno ${queryPath} error (${resp.code}): ${resp.log || resp.info}`)
+  }
+  const b64 = base?.Data || resp?.value
+  return b64 ? Buffer.from(b64, 'base64').toString('utf8') : ''
+}
+
 /**
  * Tendermint / Gno-RPC JSON-RPC 2.0 client supporting `abci_query` (`vm/qrender`, `vm/qeval`) and `status`.
  */
 export class GnoRpcClient {
   constructor ({
     rpcUrl = 'https://rpc.gno.land',
-    realmPath = 'gno.land/r/gnome/tavern',
+    realmPath = 'gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern',
     fetchImpl = globalThis.fetch,
     timeoutMs = 12_000
   } = {}) {
@@ -83,11 +102,7 @@ export class GnoRpcClient {
     const queryStr = `${this.realmPath}:${cleanSub}`
     const encoded = Buffer.from(queryStr, 'utf8').toString('base64')
     const result = await this.callRpc('abci_query', { path: 'vm/qrender', data: encoded })
-    const resp = result?.response
-    if (resp?.code && resp.code !== 0) {
-      throw new Error(`Gno vm/qrender error (${resp.code}): ${resp.log || resp.info}`)
-    }
-    return resp?.value ? Buffer.from(resp.value, 'base64').toString('utf8') : ''
+    return decodeAbciResponse(result, 'vm/qrender')
   }
 
   /**
@@ -97,10 +112,6 @@ export class GnoRpcClient {
     const queryStr = `${this.realmPath}.${expression}`
     const encoded = Buffer.from(queryStr, 'utf8').toString('base64')
     const result = await this.callRpc('abci_query', { path: 'vm/qeval', data: encoded })
-    const resp = result?.response
-    if (resp?.code && resp.code !== 0) {
-      throw new Error(`Gno vm/qeval error (${resp.code}): ${resp.log || resp.info}`)
-    }
-    return resp?.value ? Buffer.from(resp.value, 'base64').toString('utf8') : ''
+    return decodeAbciResponse(result, 'vm/qeval')
   }
 }

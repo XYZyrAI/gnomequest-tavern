@@ -2,7 +2,7 @@
  * Renders the GnomeQuest Tavern Web Companion Console with Adena Wallet integration,
  * live GnoWeb vm/qrender viewer, and gnokey/MsgCall transaction builder.
  */
-export function renderTavernConsoleHtml ({ realmPath = 'gno.land/r/gnome/tavern', chainId = 'gnoland-1' } = {}) {
+export function renderTavernConsoleHtml ({ realmPath = 'gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern', chainId = 'gnoland-1' } = {}) {
   const safeRealm = String(realmPath).replace(/[<>"&]/g, '')
   const safeChain = String(chainId).replace(/[<>"&]/g, '')
   return `<!DOCTYPE html>

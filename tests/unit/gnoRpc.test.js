@@ -15,12 +15,64 @@ describe('Gno-RPC Client, Address Validation & Tx Builder', () => {
     assert.equal(parsed.id, '1')
     assert.equal(parsed.status, 'PAID')
     assert.equal(parsed.reward, '2500000')
+
+    const parsedTuple = parsePipeSummary('("id=2|status=OPEN|reward=1000000|title=Live TM2" string)')
+    assert.equal(parsedTuple.id, '2')
+    assert.equal(parsedTuple.status, 'OPEN')
+    assert.equal(parsedTuple.title, 'Live TM2')
+  })
+
+  it('decodes live TM2 ResponseBase.Data payloads and surfaces ResponseBase.Error', async () => {
+    const client = new GnoRpcClient({
+      rpcUrl: 'https://rpc.gno.land',
+      realmPath: 'gno.land/r/g1demo/tavern',
+      fetchImpl: async (_url, init) => {
+        const rpc = JSON.parse(init.body)
+        if (rpc.params.path === 'vm/qrender') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              result: {
+                response: {
+                  ResponseBase: {
+                    Error: null,
+                    Data: Buffer.from('# GnomeQuest', 'utf8').toString('base64'),
+                    Log: '',
+                    Info: ''
+                  }
+                }
+              }
+            })
+          }
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            result: {
+              response: {
+                ResponseBase: {
+                  Error: { '@type': '/vm.InvalidPkgPathError' },
+                  Data: null,
+                  Log: 'package not found',
+                  Info: ''
+                }
+              }
+            }
+          })
+        }
+      }
+    })
+
+    assert.equal(await client.queryRender(''), '# GnomeQuest')
+    await assert.rejects(() => client.queryEval('GetQuestSummary(1)'), /package not found/)
   })
 
   it('encodes abci_query vm/qrender & vm/qeval Base64 payloads and decodes responses', async () => {
     const client = new GnoRpcClient({
       rpcUrl: 'https://rpc.gno.land',
-      realmPath: 'gno.land/r/gnome/tavern',
+      realmPath: 'gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern',
       fetchImpl: async (_url, init) => {
         const rpc = JSON.parse(init.body)
         if (rpc.method === 'status') {
@@ -32,14 +84,14 @@ describe('Gno-RPC Client, Address Validation & Tx Builder', () => {
         }
         const decodedQuery = Buffer.from(rpc.params.data, 'base64').toString('utf8')
         if (rpc.params.path === 'vm/qrender') {
-          assert.equal(decodedQuery, 'gno.land/r/gnome/tavern:quest/1')
+          assert.equal(decodedQuery, 'gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern:quest/1')
           return {
             ok: true,
             status: 200,
             json: async () => ({ result: { response: { code: 0, value: Buffer.from('# Quest #1', 'utf8').toString('base64') } } })
           }
         }
-        assert.equal(decodedQuery, 'gno.land/r/gnome/tavern.GetQuestSummary(1)')
+        assert.equal(decodedQuery, 'gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern.GetQuestSummary(1)')
         return {
           ok: true,
           status: 200,

@@ -129,7 +129,7 @@ export class TavernSimulator {
     if (!clean) {
       const rows = [...this.quests.values()]
         .reverse()
-        .map((q) => `| [#${q.id}](/r/gnome/tavern:quest/${q.id}) | ${q.title} | ${q.rewardUgnot} | ${q.status} | \`${q.patron}\` |`)
+        .map((q) => `| [#${q.id}](/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern:quest/${q.id}) | ${q.title} | ${q.rewardUgnot} | ${q.status} | \`${q.patron}\` |`)
         .join('\n')
       return `# GnomeQuest — Gno.land Tavern Bounties\n\n| ID | Title | Reward (ugnot) | Status | Patron |\n| --- | --- | --- | --- | --- |\n${rows}`
     }

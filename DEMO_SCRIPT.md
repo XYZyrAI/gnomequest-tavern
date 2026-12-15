@@ -3,7 +3,7 @@
 **Total Runtime:** ~2:30
 
 1. **0:00 – 0:30 | Overview & Problem**
-   - Introduce **GnomeQuest (`gno.land/r/gnome/tavern`)**: an on-chain escrowed bounty & guild reputation realm on Gno.land with native GnoWeb Markdown UI and an Adena/Gno-RPC Web Companion.
+   - Introduce **GnomeQuest (`gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern`)**: an on-chain escrowed bounty & guild reputation realm on Gno.land with native GnoWeb Markdown UI and an Adena/Gno-RPC Web Companion.
 2. **0:30 – 1:15 | Gno Realm Walkthrough (`realms/tavern/tavern.gno`)**
    - Walk through `PostQuest` (`banker.OriginSend()` escrow lock), `ClaimQuest`, `SubmitProof`, `ApproveAndPayout` (`banker.SendCoins` + AVL XP leaderboard), and `CancelExpiredQuest` refund protection.
    - Show `Render(path string)` GnoWeb pages (`/`, `/quest/1`, `/leaderboard`).
