@@ -30,7 +30,7 @@ gnokey maketx addpkg \
   -pkgpath "gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern" \
   -pkgdir "./realms/tavern" \
   -gas-fee "1000000ugnot" \
-  -gas-wanted "10000000" \
+  -gas-wanted "25000000" \
   -max-deposit "50000000ugnot" \
   -broadcast \
   -chainid "onyx-1" \
@@ -51,7 +51,7 @@ gnokey maketx addpkg \
   -pkgpath "gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern" \
   -pkgdir "./realms/tavern" \
   -gas-fee "1000000ugnot" \
-  -gas-wanted "10000000" \
+  -gas-wanted "25000000" \
   -max-deposit "50000000ugnot" \
   -broadcast \
   -chainid "gnoland-1" \
@@ -72,7 +72,7 @@ gnokey maketx call \
   -args "5000000" \
   -send "1000000ugnot" \
   -gas-fee "1000000ugnot" \
-  -gas-wanted "5000000" \
+  -gas-wanted "8000000" \
   -broadcast \
   -chainid "gnoland-1" \
   -remote "https://rpc.gno.land:443" \

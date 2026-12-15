@@ -2,11 +2,12 @@
 
 Built for **DoraHacks — Gnome Tavern Hackathon | Gno.land** (`40,000 GNOT` prize pool, closes Dec 18, 2026).
 
+- **DoraHacks BUIDL:** https://dorahacks.io/build/54614 (**TavernQuest — Escrowed Micro-Bounties & Guild XP**)
 - **Live Companion App:** https://gnomequest-tavern.vercel.app
 - **Canonical Gno Realm Path:** `gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern`
-- **Onyx Testnet (`onyx-1`) GnoWeb:** https://onyx.testnets.gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern
+- **Onyx Testnet (`onyx-1`) GnoWeb:** https://onyx.testnets.gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern (GPAS: `passed` `2026-12-15T07:12:00Z`; `addpkg` TX `+ULXXfpL30MwAowP99RPxLypCierChmcL+V9f+11pkI=`, `PostQuest` TX `fa9SgPOnWvVPWGFFD3YUZaS4joYJ69WY8Rc2jsdqxtg=`)
 - **Mainnet (`gnoland-1`) GnoWeb:** https://gno.land/r/g1tmwr9dzghveurdcwlvdex9mdcr2v7wwp4hag4c/tavern
-- **Demo Video (66.0s):** [Watch / Download `gnomequest_emma.mp4`](https://github.com/XYZyrAI/gnomequest-tavern/releases/download/v1.0.0/gnomequest_emma.mp4)
+- **Demo Video (66.0s):** [Stream `gnomequest_emma.mp4`](https://gnomequest-tavern.vercel.app/gnomequest_emma.mp4) ([GitHub Release Mirror](https://github.com/XYZyrAI/gnomequest-tavern/releases/download/v1.0.0/gnomequest_emma.mp4))
 - **Verification:** `3/3` `gno test -v .` & `gno lint -v .` (`v1.9.0`, `gno = "0.9"`) + `7/7` `node --test` suites pass.
 
 ![GnomeQuest Tavern Console](./assets/gnomequest-preview.png)
